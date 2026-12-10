@@ -81,6 +81,14 @@ def write_notices(path):
     path.write_text("\n".join(sections), encoding="utf-8")
 
 
+def clear_finder_metadata(app):
+    """Clear build-only Finder metadata, preserving quarantine/provenance."""
+    for name in ("com.apple.FinderInfo", "com.apple.ResourceFork"):
+        result = subprocess.run(["/usr/bin/xattr", "-dr", name, str(app)], capture_output=True, text=True)
+        if result.returncode and "No such xattr" not in result.stderr:
+            raise RuntimeError(f"Could not clear build metadata: {result.stderr[:300]}")
+
+
 def build(model):
     root = Path(__file__).resolve().parent
     target = target_platform()
@@ -128,10 +136,7 @@ def build(model):
         # Finder metadata can be inherited from local build inputs and prevents
         # signing. Remove only these two attributes from our generated bundle;
         # preserve quarantine and all other security-related attributes.
-        for name in ("com.apple.FinderInfo", "com.apple.ResourceFork"):
-            result = subprocess.run(["/usr/bin/xattr", "-dr", name, str(app)], capture_output=True, text=True)
-            if result.returncode and "No such xattr" not in result.stderr:
-                raise RuntimeError(f"Could not clear build metadata: {result.stderr[:300]}")
+        clear_finder_metadata(app)
         subprocess.run(["codesign", "--force", "--deep", "--sign", "-", str(app)], check=True)
         subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
     # Test the actual frozen app with separate temporary prefs. No camera,
@@ -154,6 +159,9 @@ def build(model):
     archive = dist / (stem + ".zip")
     outputs = [archive]
     if mac:
+        # Launch Services can add FinderInfo to the bundle/frameworks on their
+        # first launch. It isn't signed content, but must be absent to verify.
+        clear_finder_metadata(app)
         subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
         subprocess.run(["ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", str(app), str(archive)], check=True)
         with tempfile.TemporaryDirectory(prefix="screen-shield-dmg-") as tmp:
@@ -180,5 +188,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         build(args.model)
-    except (OSError, ValueError, subprocess.SubprocessError, ImportError) as exc:
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, ImportError) as exc:
         parser.exit(1, f"Build failed: {exc}\n")
