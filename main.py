@@ -24,6 +24,46 @@ from overlay import Overlay
 DEFAULT_HOTKEY = "ctrl+alt+s"
 
 
+def app_data_dir():
+    """Writable per-user preferences, shared by config and consent on each OS."""
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "Screen Shield"
+    if sys.platform == "win32":
+        return Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming") / "Screen Shield"
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "Screen Shield"
+
+
+def prepare_desktop_runtime():
+    # Windowed Windows executables have no standard streams. Libraries may
+    # still write diagnostics; route these to the null device, never a log file.
+    for name in ("stdout", "stderr"):
+        if getattr(sys, name) is None:
+            setattr(sys, name, open(os.devnull, "w", encoding="utf-8"))
+    if sys.platform == "win32":
+        import ctypes
+        try:
+            ctypes.windll.shcore.SetProcessDpiAwareness(2)
+        except (AttributeError, OSError):
+            try:
+                ctypes.windll.user32.SetProcessDPIAware()
+            except (AttributeError, OSError):
+                pass
+
+
+def runtime_config(path=None):
+    packaged = getattr(sys, "frozen", False)
+    support = app_data_dir()
+    default = support / "config.json" if packaged else Path(__file__).with_name("config.json")
+    config = load_config(path if path is not None else default)
+    if packaged:
+        os.environ["MPLCONFIGDIR"] = str(support / "cache" / "matplotlib")
+        bundle = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
+        model = bundle / "face_landmarker.task"
+        if config["model_path"] == str(Path(DEFAULT_CONFIG["model_path"]).expanduser()) and model.is_file():
+            config["model_path"] = str(model)
+    return config
+
+
 def parse_hotkey(text, keyboard):
     """Translate friendly key names and validate with pynput's own parser."""
     aliases = {"control": "ctrl", "option": "alt", "command": "cmd", "super": "cmd"}
@@ -310,8 +350,7 @@ class ScreenShield:
     def start(self):
         self.root.protocol("WM_DELETE_WINDOW", self.request_quit)
         self.root.report_callback_exception = self.callback_error
-        if sys.platform == "darwin":
-            self.create_control_window()
+        self.create_control_window()
         self.start_hotkey()
         self.start_tray()
         if self.config["start_enabled"]:
@@ -321,7 +360,7 @@ class ScreenShield:
         self.root.after(50, self.poll)
 
     def create_control_window(self):
-        """A visible Mac control/quit surface for Finder-launched app bundles."""
+        """Keep controls accessible even if tray or global hotkey is unavailable."""
         root = self.root
         root.title("Screen Shield")
         root.configure(background="#101b28")
@@ -331,7 +370,7 @@ class ScreenShield:
         tk.Label(root, image=self.panel_icon, background="#101b28").pack(pady=(24, 8))
         tk.Label(root, text="Screen Shield", font=("Helvetica", 26, "bold"),
                  background="#101b28", foreground="white").pack()
-        tk.Label(root, text="A little privacy, right on your Mac.", font=("Helvetica", 13),
+        tk.Label(root, text="A little privacy, right on your computer.", font=("Helvetica", 13),
                  background="#101b28", foreground="#a9bdcd").pack(pady=(6, 20))
         self.panel_status = tk.StringVar(value="Starting…")
         self.panel_detail = tk.StringVar(value="Preparing local protection.")
@@ -352,21 +391,34 @@ class ScreenShield:
         self.panel_model_button.grid(row=2, column=0, columnspan=2, padx=5, pady=(10, 4))
         tk.Label(root, text="Model view shows live boxes with the privacy cover OFF.",
                  font=("Helvetica", 11), background="#101b28", foreground="#f4c344").pack(pady=(9, 0))
-        tk.Label(root, text="Allow Camera and Screen Recording when asked.\nAccessibility / Input Monitoring enables the global shortcut.",
+        permissions = ("Allow Camera and Screen Recording when asked.\nAccessibility / Input Monitoring enables the global shortcut."
+                       if sys.platform == "darwin" else
+                       "Allow camera access for desktop apps in Windows Settings.\nThe tray and Ctrl+Alt+S can also toggle protection."
+                       if sys.platform == "win32" else
+                       "Allow camera access. Screen capture and global shortcuts\nrequire a compatible desktop session.")
+        tk.Label(root, text=permissions,
                  font=("Helvetica", 11), wraplength=420, justify="center",
                  background="#101b28", foreground="#a9bdcd").pack(pady=(20, 10))
         tk.Label(root, text="No uploads. No saved video. Camera released when disabled.",
                  font=("Helvetica", 10), background="#101b28", foreground="#a9bdcd").pack()
-        root.bind("<Command-q>", self.request_quit)
-        root.createcommand("tk::mac::Quit", self.request_quit)
+        if sys.platform == "darwin":
+            root.bind("<Command-q>", self.request_quit)
+            root.createcommand("tk::mac::Quit", self.request_quit)
+        else:
+            root.bind("<Control-q>", self.request_quit)
         root.deiconify()
         root.lift()
 
     def open_permissions(self):
         try:
-            subprocess.Popen(["/usr/bin/open", "x-apple.systempreferences:com.apple.preference.security"])
+            if sys.platform == "darwin":
+                subprocess.Popen(["/usr/bin/open", "x-apple.systempreferences:com.apple.preference.security"])
+            elif sys.platform == "win32":
+                os.startfile("ms-settings:privacy-webcam")
+            else:
+                self.notice_text = "Check your desktop's camera and screen-capture permissions."
         except OSError:
-            self.notice_text = "Open System Settings → Privacy & Security to allow permissions."
+            self.notice_text = "Open your system's privacy settings to allow camera access."
 
     def update_control_window(self):
         if self.panel_status is None:
@@ -384,7 +436,7 @@ class ScreenShield:
         elif self.state == "INTRUDER":
             status, detail = "Screen covered", "Escape or three clicks on the cover will snooze protection."
         else:
-            status, detail = "Protection enabled", "Monitoring locally. Your video stays on this Mac."
+            status, detail = "Protection enabled", "Monitoring locally. Your video stays on this computer."
         self.panel_status.set(status)
         self.panel_detail.set(self.notice_text or detail)
         self.panel_toggle.configure(text="Disable" if self.enabled else "Enable",
@@ -731,12 +783,7 @@ def require_policy_acceptance(root):
     except (OSError, ValueError, KeyError, TypeError, AssertionError):
         messagebox.showerror("Screen Shield", "Required Privacy Policy / Terms files are missing or invalid. Please reinstall the app; monitoring will not start.", parent=root)
         return False
-    if sys.platform == "darwin":
-        support = Path.home() / "Library" / "Application Support" / "Screen Shield"
-    elif sys.platform == "win32":
-        support = Path(os.environ.get("APPDATA", str(Path.home() / "AppData" / "Roaming"))) / "Screen Shield"
-    else:
-        support = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "Screen Shield"
+    support = app_data_dir()
     consent_path = support / "consent.json"
     if policy_acceptance_current(consent_path, digest, docs["version"]):
         return True
@@ -852,27 +899,50 @@ def require_policy_acceptance(root):
 
 
 def main():
+    prepare_desktop_runtime()
     parser = argparse.ArgumentParser(description="Screen Shield (Ctrl+C or tray Quit to exit)")
-    packaged_mac = getattr(sys, "frozen", False) and sys.platform == "darwin"
-    support = Path.home() / "Library" / "Application Support" / "Screen Shield"
-    default_config = support / "config.json" if packaged_mac else Path(__file__).with_name("config.json")
-    parser.add_argument("--config", type=Path, default=default_config)
+    parser.add_argument("--config", type=Path, default=None)
+    parser.add_argument("--smoke-test", action="store_true", help="Test UI/resources without camera, hooks, capture, or accepting policies")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
-    config = load_config(args.config)
-    if packaged_mac:
-        # Persist preferences outside the read-only .app; resolve bundled
-        # weights at each launch so moving the app does not break the model.
-        os.environ["MPLCONFIGDIR"] = str(support / "cache" / "matplotlib")
-        bundled_model = Path(sys._MEIPASS) / "face_landmarker.task"
-        if config["model_path"] == str(Path(DEFAULT_CONFIG["model_path"]).expanduser()) and bundled_model.is_file():
-            config["model_path"] = str(bundled_model)
+    config = runtime_config(args.config)
     root = app = None
     previous_handler = signal.getsignal(signal.SIGINT)
     exit_code = 0
     try:
         root = tk.Tk()
         root.withdraw()
+        if args.smoke_test:
+            # Exercise the shipped Tk/Pillow resources without any monitoring
+            # or policy acceptance. This does not simulate a user's consent.
+            import numpy as np
+            from detector import Detection
+            bundle = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+            json.loads((bundle / "policies.json").read_text(encoding="utf-8"))
+            if not Path(config["model_path"]).is_file():
+                raise FileNotFoundError("Smoke test: Face Landmarker model missing")
+            app = ScreenShield(root, config)
+            app.create_control_window()
+            root.update()
+            view = ModelView(root, lambda: None, resume_enabled=False)
+            try:
+                root.update()
+                view.render(np.zeros((240, 320, 3), dtype=np.uint8),
+                            Detection(False, None, "smoke_test", (), None, ()))
+                root.update()
+                view.clear("Smoke test complete; no camera was opened.")
+            finally:
+                view.close()
+            # Validate native MediaPipe DLLs/resources in the frozen app too,
+            # not just Tk imports. Generated pixels only; never open a camera.
+            detector = Detector(config, emit_transitions=False)
+            try:
+                state = detector.process_frame(np.full((240, 320, 3), 128, dtype=np.uint8), timestamp=0)
+                if state != "SAFE" or detector.last_detection.viewer_present is not None:
+                    raise RuntimeError("Smoke test: generated no-face observation was not SAFE/unknown")
+            finally:
+                detector.close()
+            return 0
         if not require_policy_acceptance(root):
             return 0
         app = ScreenShield(root, config)
