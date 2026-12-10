@@ -3,7 +3,7 @@ name: Build Mac and Windows apps
 on:
   workflow_dispatch:
   push:
-    branches: [main, desktop-cross-platform]
+    branches: [main]
     paths:
       - '*.py'
       - requirements.txt

@@ -167,12 +167,23 @@ def build(model):
         with tempfile.TemporaryDirectory(prefix="screen-shield-dmg-") as tmp:
             stage = Path(tmp)
             subprocess.run(["ditto", str(app), str(stage / app.name)], check=True)
+            # ditto can copy metadata added after our first-launch test. Check
+            # the staged copy as well, before writing the read-only disk image.
+            clear_finder_metadata(stage / app.name)
+            subprocess.run(["codesign", "--verify", "--deep", "--strict", str(stage / app.name)], check=True)
             (stage / "Applications").symlink_to("/Applications")
             (stage / "Install Screen Shield.txt").write_text(instructions, encoding="utf-8")
             dmg = dist / (stem + ".dmg")
             subprocess.run(["hdiutil", "create", "-volname", "Screen Shield", "-srcfolder", str(stage),
                             "-ov", "-format", "UDZO", "-fs", "HFS+", str(dmg)], check=True)
         subprocess.run(["hdiutil", "verify", str(dmg)], check=True)
+        with tempfile.TemporaryDirectory(prefix="screen-shield-dmg-check-") as mount:
+            subprocess.run(["hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mount, str(dmg)],
+                           check=True, stdout=subprocess.DEVNULL)
+            try:
+                subprocess.run(["codesign", "--verify", "--deep", "--strict", str(Path(mount) / app.name)], check=True)
+            finally:
+                subprocess.run(["hdiutil", "detach", mount], check=True, stdout=subprocess.DEVNULL)
         outputs.append(dmg)
     else:
         shutil.make_archive(str(archive.with_suffix("")), "zip", dist, app.name)
