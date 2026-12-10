@@ -2,6 +2,49 @@
 
 Screen Shield is a local Python desktop app that uses a webcam to notice a second person facing your screen and covers the primary monitor with a frozen, strongly blurred screenshot until the viewer leaves. It runs entirely on your computer, offers enable/disable and snooze controls, and releases the webcam when disabled. Windows and Linux have a tray menu; macOS uses a control window and the global hotkey because Tkinter owns its main thread. This is a privacy aid, not a security boundary or a guarantee that nobody can see your screen.
 
+## Mac and Windows desktop builds (1.2.0)
+
+The source now uses the same visible control panel on macOS and Windows. Detection thresholds and tracking rules are unchanged. Windows also has a tray menu; macOS continues to skip the tray to keep Tk on its main thread. Default shortcut: Ctrl+Alt+S (Ctrl+Option+S on Mac). Quit from the control window, Windows tray, Command+Q on Mac, or Ctrl+Q in the Windows control window. Model view remains testing only, with the cover off.
+
+Packaged preferences and policy acceptance live outside the app: `~/Library/Application Support/Screen Shield/` on Mac and `%APPDATA%\Screen Shield\` on Windows. The bundled model is resolved from the app resources on either platform; moving/extracting a release does not require a separate model download. Startup handles absent Windows console streams and requests DPI awareness before creating Tk. Screen capture targets the primary display, including scaled displays; Windows mixed-DPI/multi-monitor behavior still needs a hardware check.
+
+### Run from source on Windows
+
+Install 64-bit Python 3.11 with Tcl/Tk, then use **Command Prompt** in the project directory:
+
+```bat
+py -3.11 -m venv .venv
+.venv\Scripts\activate
+python -m pip install -r requirements.txt
+python -c "from pathlib import Path; from urllib.request import urlretrieve; p=Path.home()/'.screen-shield'/'face_landmarker.task'; p.parent.mkdir(parents=True, exist_ok=True); urlretrieve('https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', str(p))"
+python main.py
+```
+
+Windows Settings → Privacy & security → Camera: allow camera access and **Let desktop apps access your camera**. Use the app's Permissions button to open that settings page. Windows 10 has similar options under Settings → Privacy → Camera. Do not run the app as administrator for ordinary use. Unsigned builds can receive reputation warnings; review the source and origin instead of disabling security checks globally.
+
+### Create standalone downloads
+
+PyInstaller is a **build-only** tool. Build Windows on Windows and Mac on an Apple Silicon Mac; PyInstaller is not a cross-compiler. In a fresh activated build environment:
+
+```sh
+python -m pip install -r requirements.txt "pyinstaller>=6.11,<7"
+python -m unittest discover -s tests -v
+python build_release.py --model /absolute/path/to/face_landmarker.task
+```
+
+On Windows replace the model argument with a quoted Windows path, e.g. `"C:\Users\YourName\.screen-shield\face_landmarker.task"`. The builder checks the official model checksum, generates the icon, collects native backends/model/policies/third-party license notices, builds a windowed app and smoke-tests its control panel and Model view without opening a camera, capturing the screen, starting hooks, or accepting any policies.
+
+- Windows x64: `dist/Screen-Shield-1.2.0-windows-x64.zip`. Extract the **whole ZIP**, then open `ScreenShield/ScreenShield.exe`. Keep `_internal` beside the EXE. No Python is needed by the recipient. This is a portable app rather than a Windows installer wizard.
+- Apple Silicon Mac (macOS 15+): `dist/Screen-Shield-1.2.0-macOS-arm64.dmg` and `.zip`. Drag the app into Applications. Ad-hoc signed, not Developer ID signed/notarized.
+- Each target gets its own `…-SHA256SUMS.txt`. Windows ARM and Intel Mac builds are not provided by this build script.
+
+The workflow at `.github/workflows/build-desktop.yml` builds both targets with Python 3.11 on native GitHub runners. After pushing it to GitHub, use Actions → **Build Mac and Windows apps** → Run workflow, or push a runtime change to `main`. Download the ZIP/DMG from that run's artifacts (retained for 14 days). This creates build artifacts; it does not publish a GitHub Release, update Netlify, or overwrite installed apps. Artifact availability is not proof of live camera accuracy.
+
+**Release validation:** automated tests cover native settings paths, frozen-resource selection, absent console streams, permission routing, camera/model cleanup, unchanged owner/color behavior, preview cover suppression, and platform build specifications. A Windows machine must still verify camera permissions, detection, primary-display cover/failsafes at its scaling, tray/hotkey behavior, disable releasing the webcam, and clean quit. The native UI smoke test intentionally does not test those hardware/OS interactions. Do not describe a Windows artifact as hardware-validated until that check is complete.
+
+Use a clean environment to upgrade older source installations. The runtime now installs only `opencv-contrib-python`, which contains standard OpenCV and is required by MediaPipe, avoiding conflicting distributions that both provide `cv2`. No additional runtime dependency was added.
+
+
 ## Policies, support, and acceptance (1.0.2)
 
 The public Documentation link is replaced with `privacy.html` and `terms.html`.

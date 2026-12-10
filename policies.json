@@ -1,21 +1,21 @@
 {
-  "version": "2026-11-24.1",
-  "effective_date": "November 24, 2026",
+  "version": "2026-12-09",
+  "effective_date": "December 9, 2026",
   "privacy": {
     "title": "Privacy Policy",
-    "intro": "Screen Shield is an independent student-built project by Kabir Anand. This policy describes the Mac app and its download page. Acknowledging this policy does not waive your privacy rights.",
+    "intro": "Screen Shield is an independent student-built project by Kabir Anand. This policy describes the Mac and Windows apps and its download page. Acknowledging this policy does not waive your privacy rights.",
     "sections": [
       {
         "title": "1. Camera and screen information stays local",
-        "body": "When enabled, Screen Shield processes webcam frames, face landmarks, face positions, and head-orientation estimates in your Mac’s memory to decide when to show a privacy cover. It does not enroll identities, create an identity database, or try to identify people by name.\n\nWhen the cover is needed, the app briefly holds a screenshot in memory, blurs it, and displays the frozen image. Screen Shield does not save or transmit webcam frames, face images, or screenshots. In-memory processing is not a promise of secure memory erasure by Python or macOS.\n\nIf you open optional Model view, the app displays the live camera locally with colored face boxes and head-angle estimates for testing. This opt-in display is not recorded or transmitted. The privacy cover is suppressed while Model view is open, including during a camera outage."
+        "body": "When enabled, Screen Shield processes webcam frames, face landmarks, face positions, and head-orientation estimates in your computer’s memory to decide when to show a privacy cover. It does not enroll identities, create an identity database, or try to identify people by name.\n\nWhen the cover is needed, the app briefly holds a screenshot in memory, blurs it, and displays the frozen image. Screen Shield does not save or transmit webcam frames, face images, or screenshots. In-memory processing is not a promise of secure memory erasure by Python or the operating system.\n\nIf you open optional Model view, the app displays the live camera locally with colored face boxes and head-angle estimates for testing. This opt-in display is not recorded or transmitted. The privacy cover is suppressed while Model view is open, including during a camera outage."
       },
       {
         "title": "2. Permissions and controls",
-        "body": "The app requests Camera access for local detection and Screen Recording access for its in-memory screen cover. The optional global shortcut uses local keyboard events; the app does not record or upload keystrokes. Accessibility or Input Monitoring permission may be needed. You can use the app buttons if the shortcut is unavailable.\n\nDisabling or quitting releases the webcam. Snoozing pauses processing but may keep an already-open camera allocated, so its light can remain on. You can revoke permissions through macOS System Settings.\n\nOpening Model view while disabled temporarily enables the camera for testing. Closing it restores the previous enabled or disabled setting; if previously disabled, the camera is released. Model view continues processing during a protection snooze so you can test the model."
+        "body": "The Mac app requests Camera access for local detection and Screen Recording access for its in-memory screen cover. On Windows, enable camera access for desktop apps in Windows Settings; the cover uses standard desktop screen capture. The optional global shortcut uses local keyboard events; the app does not record or upload keystrokes. macOS Accessibility or Input Monitoring permission may be needed. Both apps provide visible buttons if the tray or shortcut is unavailable.\n\nDisabling or quitting releases the webcam. Snoozing pauses processing but may keep an already-open camera allocated, so its light can remain on. Revoke camera permission in your operating system settings.\n\nOpening Model view while disabled temporarily enables the camera for testing. Closing restores the previous enabled/disabled setting; if previously disabled, the camera is released. Model view continues processing during a protection snooze. The privacy cover is off while Model view is open."
       },
       {
-        "title": "3. Files stored on your Mac",
-        "body": "The app stores preferences, a small acceptance record containing the policy version, document checksum and acceptance time, and library cache data on your Mac. These are not video recordings. The packaged Mac app uses ~/Library/Application Support/Screen Shield/. The acceptance record is not sent to the developer.\n\nOptional debug output contains numeric face sizes, head angles, states, and technical errors. The app does not install a file logger. macOS or third-party runtimes may create their own crash or diagnostic records under your system settings. Screen Shield does not automatically send those records to the developer.\n\nIf you record your own evaluation clips with another app, Screen Shield can read those local files for testing; it does not upload them or save extracted frames."
+        "title": "3. Files stored on your computer",
+        "body": "The app stores preferences, a small acceptance record containing the policy version, document checksum and acceptance time, and library cache data on your computer. These are not video recordings. The packaged Mac app uses ~/Library/Application Support/Screen Shield/. Windows uses %APPDATA%\\Screen Shield\\. Preferences and the acceptance record are stored outside the app installation folder. The acceptance record is not sent to the developer.\n\nOptional debug output contains numeric face sizes, head angles, states, and technical errors. The app does not install a file logger. macOS or third-party runtimes may create their own crash or diagnostic records under your system settings. Screen Shield does not automatically send those records to the developer.\n\nIf you record your own evaluation clips with another app, Screen Shield can read those local files for testing; it does not upload them or save extracted frames."
       },
       {
         "title": "4. Download-page storage and hosting",
@@ -23,7 +23,7 @@
       },
       {
         "title": "5. Your choices and other people",
-        "body": "You can decline the policies and leave the app unopened, disable detection, quit, revoke macOS permissions, or uninstall. To remove local preferences and the acceptance record after quitting, remove the Screen Shield folder in your user Application Support directory. Delete browser storage separately if desired.\n\nUse the camera only where you have permission and consider the privacy of people nearby. Screen Shield is not designed to identify or profile children or other individuals. It has no user-account registration or intentional collection of information for the developer."
+        "body": "You can decline the policies and leave the app unopened, disable detection, quit, revoke operating-system permissions, or uninstall. To remove local preferences and the acceptance record after quitting, remove the Screen Shield folder in your per-user app data directory. Delete browser storage separately if desired.\n\nUse the camera only where you have permission and consider the privacy of people nearby. Screen Shield is not designed to identify or profile children or other individuals. It has no user-account registration or intentional collection of information for the developer."
       },
       {
         "title": "6. Changes and contact",
@@ -37,7 +37,7 @@
     "sections": [
       {
         "title": "1. Student-built preview",
-        "body": "Screen Shield is an independent student-built, experimental privacy aid. It is not a certified security product, an Apple product, or a guarantee that nobody can see, photograph, record or capture your screen. It is not represented as endorsed by a school or other institution.\n\nThis preview is not signed with an Apple Developer ID certificate or notarized by Apple. macOS may block internet-downloaded copies. Student authorship is context, not evidence that software is safe. Only choose to open a copy if you trust its source and have reviewed the risks. Do not disable Gatekeeper globally."
+        "body": "Screen Shield is an independent student-built, experimental privacy aid. It is not a certified security product, an Apple product, or a guarantee that nobody can see, photograph, record or capture your screen. It is not represented as endorsed by a school or other institution.\n\nThis preview is not signed with an Apple Developer ID certificate or notarized by Apple. macOS may block internet-downloaded copies. Student authorship is context, not evidence that software is safe. Only choose to open a copy if you trust its source and have reviewed the risks. Do not disable Gatekeeper globally.\n\nThe Windows preview is unsigned. Windows reputation checks may warn about an unfamiliar download. Only use a copy from a source you trust; do not disable system security protections globally."
       },
       {
         "title": "2. Limits of protection",
@@ -45,7 +45,7 @@
       },
       {
         "title": "3. Responsible use and permissions",
-        "body": "Use the app only on devices you own or are authorized to administer, where camera use and monitoring are permitted. Obtain any permissions required by your school, workplace, household or other applicable rules. Do not use it to stalk, secretly monitor, harass or unlawfully collect information about others.\n\nYou control macOS permissions and may revoke them. Accepting these terms does not itself grant Camera, Screen Recording, Accessibility or Input Monitoring access. macOS asks for those permissions separately."
+        "body": "Use the app only on devices you own or are authorized to administer, where camera use and monitoring are permitted. Obtain any permissions required by your school, workplace, household or other applicable rules. Do not use it to stalk, secretly monitor, harass or unlawfully collect information about others.\n\nYou control operating-system permissions and may revoke them. Accepting these terms does not itself grant Camera, Screen Recording, Accessibility or Input Monitoring access. macOS and Windows manage applicable permissions separately."
       },
       {
         "title": "4. License and third-party components",

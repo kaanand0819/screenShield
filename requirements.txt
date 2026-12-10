@@ -1,6 +1,7 @@
-# Milestones 1–4. Tkinter is supplied by Python/the OS.
+# Tkinter is supplied by Python/the OS. Use one cv2 distribution: MediaPipe
+# already requires the contrib build, which includes standard OpenCV modules.
 mediapipe>=0.10.21,<0.11
-opencv-python>=4.11,<5
+opencv-contrib-python>=4.11,<5
 numpy>=1.26,<3
 mss>=10,<11
 Pillow>=11,<14
