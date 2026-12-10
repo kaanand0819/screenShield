@@ -81,20 +81,15 @@ actual behavior and preserve MIT/third-party license rights; no legal-enforceabi
 or regulatory-compliance guarantee is claimed. The installed app's acceptance
 has not been selected on the user's behalf during tests.
 
-## Download page
+## Download page and published releases
 
-Open `index.html` in Chrome or your default browser to read about Screen Shield,
-download version 1.0.1, and see the installation steps. The download button
-saves the DMG to Downloads or the location selected in the browser; users then
-drag Screen Shield into Applications. A website cannot silently install it into
-Applications. Keep `index.html` with the `dist/` installers, `README.md`, and
-`LICENSE` so its relative links work. It contains no external scripts, fonts,
-analytics, or camera access.
+The public download page is [skreen-shield.netlify.app](https://skreen-shield.netlify.app/). Version **1.2.0** offers an Apple Silicon Mac DMG, an alternate Mac ZIP, and a Windows x64 portable ZIP. The page, simulated demo and policies are hosted on Netlify; permanent application downloads and `SHA256SUMS.txt` are hosted in the [GitHub v1.2.0 release](https://github.com/kaanand0819/screenShield/releases/tag/v1.2.0).
 
-The page is local, not publicly hosted. To publish it later, host the page and
-linked distribution files together. The preview installer still needs Developer
-ID signing and notarization for a smooth public Mac download. Old 1.0.0
-installers are retained under `dist/previous-1.0.0/` and are not linked by the page.
+The Mac and Windows buttons appear at the top and bottom of the page. Both open the two-document review flow before downloading. On Mac, drag the app into Applications. On Windows, extract the whole archive and run `ScreenShield/ScreenShield.exe`, keeping `_internal` beside it. No Python installation is required. The Mac preview is ad-hoc signed and not Apple-notarized; Windows is unsigned. Test live hardware behavior before relying on either preview.
+
+Open `index.html` locally to preview the same page; installer links still use the public GitHub release. Deploy only `index.html`, `privacy.html`, `terms.html`, `policies.json`, `LICENSE`, and `assets/` to the existing Netlify project. Do not upload the development environment, caches, `.git/`, configuration, source footage, or archived installers. The page has no analytics, remote fonts, or camera access.
+
+Netlify deployment is manual. Pushing source to GitHub alone does not redeploy the site. GitHub Actions builds archives but does not automatically publish releases or deploy the page. Publishing a release also requires uploading the verified release assets. Keep the current version and links in sync when releasing a later version.
 
 ## Mac app installer (Apple Silicon preview)
 
@@ -104,7 +99,7 @@ installers are retained under `dist/previous-1.0.0/` and are not linked by the p
 background thread. The Mac listener now captures layout data on the main Tk
 thread before starting its background event tap. This fixes the
 `TSMGetInputSourceProperty` / `dispatch_assert_queue` / SIGTRAP startup crash;
-detection rules are unchanged. Use the 1.0.2 installer and replace the older app.
+detection rules are unchanged. Use the current 1.2.0 release and replace the older app.
 
 
 A self-contained **Screen Shield.app** and drag-to-Applications disk image are
@@ -113,7 +108,7 @@ or later**; it is not an Intel or Windows build. Python, runtime libraries, and
 the Face Landmarker model are bundled. No Terminal, pip, or separate model
 installation is needed to use the app.
 
-1. Download `Screen-Shield-1.1.2-macOS-arm64.dmg` in Chrome or another browser,
+1. Download `Screen-Shield-1.2.0-macOS-arm64.dmg` in Chrome or another browser,
    or open the local disk image from this project's `dist` folder.
 2. Open the disk image and drag **Screen Shield** into **Applications**.
 3. Eject the disk image and launch **Screen Shield** from Applications.
@@ -142,10 +137,10 @@ notary service, and stapled. Do not disable Gatekeeper globally. See
 
 A disk image and ZIP are distribution artifacts, not website hosting. A public
 Chrome download URL requires uploading the signed release to a download host.
-The build has not been published to Netlify or any other service.
+The current download page is hosted on Netlify and links to the versioned GitHub release assets.
 
 The bundle includes the MIT project license and dependency license notices in
-`Contents/Resources/third-party-licenses`. Native app startup/quit and bundled
+`Contents/Resources/THIRD-PARTY-NOTICES.txt`. Native app startup/quit and bundled
 model initialization are tested without reading a real webcam. Actual viewer
 accuracy, permissions, and the screen cover still need hands-on validation.
 
@@ -357,7 +352,7 @@ No real labeled-clip scores or tuned values were supplied. Synthetic/mock checks
 
 Inference and controls are fully local. Runtime has no analytics/upload/network client. Webcam frames and screenshots are held in memory only and are never saved or transmitted by Screen Shield. The overlay image is released when hidden; Python/OS memory handling does not guarantee secure erasure. Disabling stops the detector and fully releases the webcam; snoozing skips processing (except optional Model view) but may keep the camera light on because the handle is still allocated. Model view displays frames locally without recording them. The global listener recognizes a shortcut without recording/transmitting keystrokes. Logs go to console at INFO level with warnings/errors and optional numeric face diagnostics; no frames/images are logged or saved, and no file logger is installed.
 
-`.gitignore` excludes video extensions, `clips/`, bytecode, `.venv/`, logs, `dist/`, `build/`, and PyInstaller specs. Keep footage outside the repository anyway. Ignore rules do not untrack existing commits or override `git add -f`; inspect `git status` before publishing. The project includes the application files, `index.html`, `.gitignore`, and `LICENSE`; distribution artifacts are under the ignored `dist/` folder. No Git repository was initialized or published during prep.
+`.gitignore` excludes video extensions, `clips/`, bytecode, `.venv/`, logs, `dist/`, `build/`, and PyInstaller specs. Keep footage outside the repository anyway. Ignore rules do not untrack existing commits or override `git add -f`; inspect `git status` before publishing. The project includes the application files, `index.html`, `.gitignore`, and `LICENSE`; distribution artifacts are under the ignored `dist/` folder. The source is published at https://github.com/kaanand0819/screenShield; release archives stay outside source history.
 
 ## Optional PyInstaller packaging (not a runtime dependency)
 
