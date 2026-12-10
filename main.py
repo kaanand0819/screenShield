@@ -933,6 +933,15 @@ def main():
                 view.clear("Smoke test complete; no camera was opened.")
             finally:
                 view.close()
+            # Validate native MediaPipe DLLs/resources in the frozen app too,
+            # not just Tk imports. Generated pixels only; never open a camera.
+            detector = Detector(config, emit_transitions=False)
+            try:
+                state = detector.process_frame(np.full((240, 320, 3), 128, dtype=np.uint8), timestamp=0)
+                if state != "SAFE" or detector.last_detection.viewer_present is not None:
+                    raise RuntimeError("Smoke test: generated no-face observation was not SAFE/unknown")
+            finally:
+                detector.close()
             return 0
         if not require_policy_acceptance(root):
             return 0

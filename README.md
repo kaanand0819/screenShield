@@ -32,7 +32,7 @@ python -m unittest discover -s tests -v
 python build_release.py --model /absolute/path/to/face_landmarker.task
 ```
 
-On Windows replace the model argument with a quoted Windows path, e.g. `"C:\Users\YourName\.screen-shield\face_landmarker.task"`. The builder checks the official model checksum, generates the icon, collects native backends/model/policies/third-party license notices, builds a windowed app and smoke-tests its control panel and Model view without opening a camera, capturing the screen, starting hooks, or accepting any policies.
+On Windows replace the model argument with a quoted Windows path, e.g. `"C:\Users\YourName\.screen-shield\face_landmarker.task"`. The builder checks the official model checksum, generates the icon, collects native backends/model/policies/third-party license notices, builds a windowed app and smoke-tests its control panel, Model view and bundled face-model inference on a generated no-face image without opening a camera, capturing the screen, starting hooks, or accepting any policies.
 
 - Windows x64: `dist/Screen-Shield-1.2.0-windows-x64.zip`. Extract the **whole ZIP**, then open `ScreenShield/ScreenShield.exe`. Keep `_internal` beside the EXE. No Python is needed by the recipient. This is a portable app rather than a Windows installer wizard.
 - Apple Silicon Mac (macOS 15+): `dist/Screen-Shield-1.2.0-macOS-arm64.dmg` and `.zip`. Drag the app into Applications. Ad-hoc signed, not Developer ID signed/notarized.
